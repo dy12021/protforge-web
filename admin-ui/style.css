@@ -1,9 +1,4 @@
-/* 自动化计算平台 · 值班台前端样式
- *
- * 视觉方向与 web/style.css **同一套令牌**（SPEC 20.1/20.2），但密度更高：
- * 用户面板是给人看进度的看板，这里是值班台——表格要一屏放下命令原文，
- * 行高与内边距都比看板紧一档。零外链零构建：字体只用 Windows 自带族。
- */
+/* 页面特有布局。两端共用的视觉变量与登录场景位于 terminal.css。 */
 
 /* [hidden] 的显式声明（SPEC 20.7 第 1 条）。两层，缺一不可：
  *
@@ -14,40 +9,7 @@
  *      于是"关掉干预框之后它还留在卡片上"。不报任何异常，只是"看起来没切换"。 */
 [hidden] { display: none; }
 
-:root {
-  color-scheme: light;   /* 原生 select / 滚动条跟着亮色，否则下拉是黑底 */
-
-  /* 纸面：冷调，与用户面板逐字一致。 */
-  --bg:     #EDF0F4;
-  --panel:  #F6F8FA;
-  --card:   #FFFFFF;
-  --lift:   #F9FBFC;
-  --border: #DBE1E9;
-  --line:   #E6EAF0;
-  --fg:     #15181D;
-  --fg-dim: #69717E;
-
-  /* 四站主链 + 终态失败。色序语义：灰 → 暖 → 紫 → 绿。 */
-  --st-queued:    #8A93A2;
-  --st-running:   #D4860B;
-  --st-packaging: #7B4DD6;
-  --st-done:      #1B9A67;
-  --st-failed:    #D33F35;
-  --accent:       #7B4DD6;
-
-  --r:    10px;
-  --r-sm: 6px;
-  --shadow: 0 1px 2px rgba(21,32,51,.06), 0 4px 12px rgba(21,32,51,.04);
-
-  /* 值班台比看板紧一档：这四个值是看板的 .8 倍左右。 */
-  --pad:    .45rem;
-  --row-y:  .22rem;
-  --fs:     .8rem;
-
-  --display: "Bahnschrift", "DIN Alternate", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
-  --font: "Segoe UI", -apple-system, system-ui, "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
-  --mono: "Cascadia Mono", ui-monospace, Consolas, "Liberation Mono", monospace;
-}
+:root { --pad: .45rem; --row-y: .22rem; --fs: .8rem; }
 
 * { box-sizing: border-box; }
 

@@ -155,3 +155,57 @@ test('workspace: signing out during a load cancels the remaining boot chain',asy
   assert.equal(h.sandbox.state.items.length,0);
   assert.equal(h.element('workspace-empty').hidden,true);
 });
+
+test('briefing sends just the filtered counts, with an explicit model and no retry on rejection', async () => {
+  const h = await setup();
+  assert.ok(!h.calls.some(url => url.includes('/web-model/summary')));
+  const calls = [];
+  h.sandbox.fetch = async (url, options) => {
+    calls.push({url, body:JSON.parse(options.body)});
+    return response({detail:'当前 Codex 账号无法使用所配置的模型。'}, 502);
+  };
+  h.run('state.filter.view="task"; state.items=[{id:1,status:"done",title:"private",acceptance:"pending"},{id:2,status:"queued",title:"different"}]; state.filter.q="private"; renderFilterNote();');
+  h.element('brief-open').onclick();
+  await h.element('brief-run').onclick();
+  assert.equal(calls.length,1);
+  assert.match(calls[0].url,/summary\?model=gpt-6\.2-sol$/);
+  assert.deepEqual(calls[0].body,{counts:{total:1,active:0,queued:0,done:1,review:1,failed:0,workflows:0}});
+  assert.match(h.element('brief-output').textContent,/账号/);
+  h.element('brief-model').value = 'gpt-5.6-sol';
+  h.element('brief-model').onchange();
+  assert.equal(h.element('brief-output').textContent,'');
+  await h.element('brief-run').onclick();
+  assert.equal(calls.length,2);
+  assert.match(calls[1].url,/summary\?model=gpt-5\.6-sol$/);
+});
+
+test('briefing aborts obsolete requests and clears replies at logout', async () => {
+  const h=await setup(), gate=deferred();
+  let signal;
+  h.sandbox.fetch=async (url,options)=>{signal=options.signal;return gate.promise;};
+  h.element('brief-open').onclick();
+  const old=h.element('brief-run').onclick();
+  assert.equal(h.element('brief-run').disabled,true);
+  h.run('state.filter.q="unmatched-keyword"; renderFilterNote();');
+  assert.equal(signal.aborted,true);
+  gate.resolve(response({summary:'过时的摘要'}));
+  await old;
+  assert.equal(h.element('brief-output').textContent,'');
+  h.sandbox.fetch=async()=>response({summary:'新摘要'});
+  await h.element('brief-run').onclick();
+  assert.equal(h.element('brief-output').textContent,'新摘要');
+  h.sandbox.signedOut('已退出');
+  assert.equal(h.element('brief-output').textContent,'');
+  assert.equal(h.element('brief-body').hidden,true);
+});
+
+for (const file of ['web/app.js','admin-ui/app.js']) test(file + ' resets password visibility across sessions',async()=>{
+  const h=await setup(file);
+  h.sandbox.signedOut('请登录');
+  h.element('password-toggle').onclick();
+  h.element('l-pass').value='hidden';
+  h.sandbox.signedOut('已退出');
+  assert.equal(h.element('l-pass').value,'');
+  assert.equal(h.element('l-pass').type,'password');
+  assert.equal(h.element('password-toggle').getAttribute('aria-pressed'),'false');
+});

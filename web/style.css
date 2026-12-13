@@ -1,9 +1,4 @@
-/* 自动化计算平台 · 用户面板前端样式
- *
- * 视觉方向对标本机 SnowLuma WebUI 与 creative-panel（SPEC 20.1）：
- * 亮色纸面**冷调**（不是暖米色），彩色只在表达状态时出现。
- * 零外链零构建：字体只用 Windows 自带族，不拉远端样式表，也不引图标库。
- */
+/* 页面特有布局。两端共用的视觉变量与登录场景位于 terminal.css。 */
 
 /* [hidden] 的显式声明。两层，缺一不可：
  *
@@ -16,39 +11,6 @@
  *      不报任何异常，只是"看起来没切换"。
  */
 [hidden] { display: none; }
-
-:root {
-  color-scheme: light;   /* 原生 select / 滚动条跟着亮色，否则下拉是黑底 */
-
-  /* 纸面：冷调，刻意比纯白深一档，卡片浮起来才有层次。 */
-  --bg:     #EDF0F4;
-  --panel:  #F6F8FA;
-  --card:   #FFFFFF;
-  --lift:   #F9FBFC;
-  --border: #DBE1E9;
-  --line:   #E6EAF0;
-  --fg:     #15181D;     /* 墨色 */
-  --fg-dim: #69717E;
-
-  /* 四站主链 + 终态失败。色序语义：灰 → 暖 → 紫 → 绿，
-   * amber 是"在干活"的热度而不是警告，红色只给失败。 */
-  --st-queued:    #8A93A2;
-  --st-running:   #D4860B;
-  --st-packaging: #7B4DD6;
-  --st-done:      #1B9A67;
-  --st-failed:    #D33F35;
-  --accent:       #7B4DD6;    /* 按钮/焦点环用品牌紫，与 packaging 同色 */
-
-  --r:    10px;
-  --r-sm: 6px;
-  --shadow: 0 1px 2px rgba(21,32,51,.06), 0 4px 12px rgba(21,32,51,.04);
-
-  /* 显示体：Bahnschrift 是 Windows 10+ 自带的 DIN 风格窄体 grotesk，
-     自带不同宽度轴，用来做列头大数字正好——工业味、不下载、离线可用。 */
-  --display: "Bahnschrift", "DIN Alternate", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
-  --font: "Segoe UI", -apple-system, system-ui, "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
-  --mono: "Cascadia Mono", ui-monospace, Consolas, "Liberation Mono", monospace;
-}
 
 * { box-sizing: border-box; }
 
@@ -792,7 +754,7 @@ button { cursor: pointer; }
 .filters .toggle { display: flex; align-items: center; gap: .35rem; color: var(--fg-dim); font-size: .8rem; }
 .filters .toggle input { accent-color: var(--st-running); }
 
-/* 分段开关：几选一。选中那一格用品牌紫的浅染 + 实边，
+/* 分段开关：几选一。选中那一格用主色的浅染 + 实边，
  * 不选中就是纸面——这样「现在看的是哪一档」永远一眼可见。 */
 .seg {
   display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-sm);
@@ -1242,7 +1204,7 @@ button { cursor: pointer; }
   font-size: .74rem;
   color: var(--fg-dim);
 }
-/* Interaction and layout refinements, keeping the existing palette. */
+/* 工作区布局 */
 .workspace-head { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:1.35rem 1.4rem 1rem; }
 .workspace-head h2 { margin:0 0 .25rem; font-size:1.35rem; letter-spacing:-.025em; }
 .workspace-head p { margin:0; color:var(--fg-dim); font-size:.85rem; }
@@ -1252,7 +1214,7 @@ button { cursor: pointer; }
 .is-error { color:var(--st-failed); }
 .secondary, .primary { font:inherit; border-radius:var(--r-sm); padding:.5rem .85rem; min-height:36px; }
 .secondary { background:var(--card); border:1px solid var(--border); color:var(--fg); }
-.secondary:hover:not(:disabled) { border-color:var(--accent); background:#f6f2ff; }
+.secondary:hover:not(:disabled) { border-color:var(--accent); background:var(--lift); }
 .primary { border:1px solid var(--accent); background:var(--accent); color:#fff; font-weight:600; }
 button:disabled { cursor:not-allowed; opacity:.55; }
 .filters { flex-wrap:wrap; gap:.55rem; padding:.8rem 1.4rem; }
@@ -1264,7 +1226,7 @@ button:disabled { cursor:not-allowed; opacity:.55; }
 .sp-head { margin-bottom:.65rem; }
 .empty-state { margin:1rem 1.1rem; padding:2.5rem 1.25rem; border:1px dashed #cfc4e9; border-radius:var(--r); background:var(--card); text-align:center; }
 .empty-state[hidden], .board[hidden] { display:none; }
-.empty-symbol { display:inline-grid; place-items:center; width:46px; height:46px; border-radius:14px; background:#f0eafa; color:var(--accent); font-size:1.7rem; }
+.empty-symbol { display:inline-grid; place-items:center; width:46px; height:46px; border-radius:14px; background:var(--line); color:var(--accent); font-size:1.7rem; }
 .empty-state h2 { font-size:1.1rem; margin:.8rem 0 .4rem; }
 .empty-state p { color:var(--fg-dim); max-width:34rem; margin:.4rem auto 1rem; }
 .empty-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:.6rem; }
@@ -1293,7 +1255,7 @@ button:disabled { cursor:not-allowed; opacity:.55; }
 .wf-step.is-locked .wf-step-button { opacity:.55; }
 .wf-col-button { display:flex; flex-direction:column; gap:.35rem; align-items:flex-start; width:100%; border:0; background:none; color:inherit; font:inherit; font-weight:600; padding:.15rem; text-align:left; min-height:44px; }
 .wf-table tbody tr:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
-.page-feedback { padding:.8rem 1rem; background:#f0eafa; border-radius:var(--r-sm); color:#55328e; margin-bottom:.8rem; }
+.page-feedback { padding:.8rem 1rem; background:var(--line); border-radius:var(--r-sm); color:var(--fg); margin-bottom:.8rem; }
 .recovery-actions { display:flex; gap:.6rem; flex-wrap:wrap; }
 .recovery-actions > [hidden], .page-feedback[hidden] { display:none; }
 .recovery-actions:has(> :not([hidden])) { margin-bottom:.8rem; }

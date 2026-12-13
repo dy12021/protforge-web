@@ -26,6 +26,7 @@ from pathlib import Path
 
 UI = Path(__file__).resolve().parent.parent / "admin-ui"
 HTML = UI / "index.html"
+THEME = UI.parent / "web" / "terminal.css"
 CSS = UI / "style.css"
 JS = UI / "app.js"
 
@@ -55,7 +56,8 @@ def _read(p: Path) -> str:
 
 
 def _files() -> dict[str, str]:
-    return {"index.html": _read(HTML), "style.css": _read(CSS), "app.js": _read(JS)}
+    return {"index.html": _read(HTML), "style.css": _read(CSS), "app.js": _read(JS),
+            **{name: _read(THEME.parent / name) for name in ("terminal.css", "terminal.js", "access.js")}}
 
 
 # --- JS 注释剥离 -------------------------------------------------------------
@@ -216,7 +218,7 @@ def _fn(name: str) -> str:
 
 
 def test_no_external_resource_links():
-    """只准引用同源的 style.css / app.js，外加 data: 空 favicon。
+    """只准引用白名单内的同源资源与空 favicon。
 
     CSP 头是 `default-src 'self'`，任何一个 http(s) 外链都会被浏览器当场拦掉，
     而且拦掉的表现是"图标不显示"这种静默降级，不报错。
@@ -226,12 +228,12 @@ def test_no_external_resource_links():
     assert refs, "index.html 一个资源引用都没有，八成是写坏了"
     for r in refs:
         assert not r.startswith(("http://", "https://", "//")), f"外链资源：{r}"
-        assert r in ("style.css", "app.js", "data:,"), f"意外的引用：{r}"
+        assert r in ("style.css", "app.js", "data:,", "terminal.css", "terminal.js", "access.js"), f"意外的引用：{r}"
 
 
 def test_no_css_import_or_webfont():
     """CSS 里不许 @import 拉远端样式或字体。"""
-    css = _read(CSS)
+    css = _read(CSS) + _read(THEME)
     assert "@import" not in css
     for host in ("fonts.googleapis", "fonts.gstatic", "cdn.", "unpkg", "jsdelivr"):
         assert host not in css, f"CSS 里出现了外链来源：{host}"
@@ -504,22 +506,22 @@ def test_audit_command_is_not_wrapped():
 
 
 def test_paper_tokens_present():
-    """亮色纸面冷调（不是暖米色）+ 主文字，四件套齐全。"""
-    css = _read(CSS).upper()
-    for v in ("#EDF0F4", "#F6F8FA", "#FFFFFF", "#DBE1E9", "#15181D", "#69717E"):
+    """两端共用浅色纸面与文字色。"""
+    css = _read(THEME).upper()
+    for v in ("#EDECE7", "#F6F5F1", "#FFFFFF", "#CCCBC4", "#1C1D1B", "#60615B", "#FF680B"):
         assert v in css, f"缺设计令牌 {v}"
 
 
 def test_all_five_status_colors_present():
     """四站主链 + 失败，五个色值一个都不能少（少一个就有一站和别站分不出来）。"""
-    css = _read(CSS).upper()
-    for v in ("#8A93A2", "#D4860B", "#7B4DD6", "#1B9A67", "#D33F35"):
+    css = _read(THEME).upper()
+    for v in ("#75766F", "#B74C00", "#456E85", "#167252", "#B32E23"):
         assert v in css, f"缺状态色 {v}"
 
 
 def test_status_colors_bound_to_css_variables():
     """五个色值必须挂在 :root 的变量上，JS 只引变量不写死色值。"""
-    css = _read(CSS)
+    css = _read(THEME)
     for v in ("--st-queued", "--st-running", "--st-packaging", "--st-done", "--st-failed"):
         assert v in css, f"缺变量 {v}"
     assert 'style.setProperty("--seg", "var(--st-' in _read(JS), "流转轨应当只引 CSS 变量"
@@ -638,8 +640,10 @@ def test_every_dom_id_the_script_touches_exists_in_the_html():
     null.oninput —— 顶层直接抛异常，后面的脚本一行都不执行。而页面看着是活的，
     排查时最容易误判成"后端没返回数据"。
     """
-    js, html = _read(JS), _read(HTML)
-    used = set(re.findall(r'getElementById\("([^"]+)"\)', js))
+    html = _read(HTML)
+    files = _files()
+    js = "\n".join(files[name] for name in re.findall(r'<script src="([^"]+)"', html))
+    used = set(re.findall(r'(?:getElementById|byId)\("([^"]+)"\)', js))
     have = set(re.findall(r'id="([^"]+)"', html))
     assert used, "app.js 一个 getElementById 都没有，八成是写坏了"
     assert not (used - have), f"app.js 引用了不存在的 id：{sorted(used - have)}"
@@ -933,4 +937,3 @@ def test_the_reflection_panel_is_gone():
                  "refl-list", "refl-status", "badge-reflections"):
         assert gone not in html, (
             "反思面板的界面还在 admin-ui/index.html 里（%s）——它已经下线了" % gone)
-

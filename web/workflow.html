@@ -10,13 +10,14 @@
 <!-- 空 data URI 当 favicon：省掉一次必然 404 的 /favicon.ico 请求 -->
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="terminal.css">
 </head>
 <body class="workflow-page">
-<header class="toolbar">
-  <a class="who" href="index.html">← 回到计算任务看板</a>
-  <h1>工作流</h1>
+<header class="toolbar masthead">
+  <h1 class="wordmark"><i class="pf-mark" aria-hidden="true"></i>PROTFORGE<span>工作流</span></h1>
+  <a class="who" href="index.html">← 返回工作台</a>
   <span class="toolbar-gap"></span>
-  <span class="who">表格每行一个计算任务，逐行串行跑</span>
+  <span class="section-code">02 &nbsp; / &nbsp; WORKFLOWS</span>
 </header>
 
 <!-- 全局提示条：上传失败、保存被服务端驳回、令牌过期都落在这里。

@@ -3,6 +3,22 @@
 把 ProtForge 的蛋白计算技能开放成一个**网页**：授权人员提交需求，后台 agent 自主编排
 技能链跑计算，过程实时可见，完成后下载 zip。
 
+## v0.2.0 · 工作台与 Codex 看板摘要
+
+[登录界面](docs/screenshots/access.png) · [移动端](docs/screenshots/mobile.png) · [版本说明](docs/release-0.2.0.md)
+
+![计算工作台，截图使用演示任务](docs/screenshots/workspace.png)
+
+打开「看板摘要」可按当前筛选范围生成一段中文概览。上图使用演示任务。
+摘要由运行 Web 服务的用户已登录的本机 Codex CLI 提供。默认选择 `gpt-6.2-sol`，
+可手动选择 `gpt-5.6-sol`。可用模型取决于账号，调用失败会显示错误，不自动重试其他模型。
+
+- 登录或刷新看板时只读取配置。点击「生成摘要」后，浏览器会发送七个计数。服务端把计数和固定说明发给 Codex，模型推理需要联网。
+- 摘要统计当前可见的普通任务和工作流份数。上方平台状态还可能包含工作流行任务或全平台数据，两者统计范围不同。
+- 摘要不上传标题、正文、账号、文件或任务 ID。它不能读写任务、调用工具或改变工作流。已有任务执行器和审核后端保持原样。
+- 未安装 Codex 时仍可使用原面板。Windows 上应使用原生 `codex.exe`。以 Web 服务账号执行 `codex login status` 检查登录。此版本用 Codex CLI 0.155.0 测试，其他版本的隔离选项可能不同。
+- 从旧版升级需要重新启动用户面板和管理员面板，让静态文件清单生效。无需迁移数据库。
+
 ---
 
 ## 这是什么、给谁用
@@ -11,7 +27,7 @@
 （分子对接、结构预测、抗体设计……），不是对外提供能力的产品。
 
 - 需要账号：没有账号什么都干不了，连任务列表都看不到。
-- 数据不出本机：任务记录、上传原件、产物包全在本机数据盘上。
+- 任务记录、上传原件、产物包保存在本机数据盘。外部模型调用会联网，摘要的数据范围见上文。
 - 谁能登录由管理员在管理员面板里建，平台自己不开放注册。
 
 ## 快速开始
@@ -177,9 +193,9 @@ xcopy <数据盘根> <备份目录>\ /E /I
 | `PROTFORGE_WEB_MAX_CONCURRENCY` | 并发上限 | 按 GPU 数推断，默认 1 |
 | `MINIMAX_API_KEY` | MCP 搜索用；**缺了不报错，只是不能联网** | 空 |
 | `MINIMAX_API_HOST` | 同上 | `https://api.minimax.cn` |
-
-> 本机已经配了一个**用户级** `MINIMAX_API_KEY`（125 字符），任何由你启动的进程都继承得到，
-> 所以 `.env` 里留空也能联网。写进 `.env` 只在需要换 key 时才需要。
+| `PROTFORGE_WEB_CODEX_MODEL` | 显式设置后锁定一个摘要模型，留空时提供两个选项 | `gpt-6.2-sol` |
+| `PROTFORGE_WEB_CODEX_EXECUTABLE` | Codex 原生可执行文件路径，默认从 PATH 查找 | Windows 下为 `codex.exe` |
+| `CODEX_HOME` | 可选的独立 Codex 登录目录。存在全局 AGENTS 指令文件时，摘要请求会被拒绝 | 服务账号的 `.codex` 目录 |
 
 `PROTFORGE_TASK_ID` / `PROTFORGE_AGENT_TOKEN` / `PROTFORGE_WORK_DIR` 由调度器 spawn 时注入，
 **不要手工设**——手工设的 token 会被判为无效。
@@ -403,6 +419,8 @@ node guards.test.mjs
 | --- | --- |
 | 主服务（public / internal 两个 app） | `server/app.py` |
 | 管理员面板后端 | `admin/app_admin.py` |
+| 看板摘要 | `server/web_model.py`、`server/web_model_api.py`、`web/briefing.js` |
+| 共用登录和界面 | `web/access.js`、`web/terminal.js`、`web/terminal.css` |
 | 用户面板前端 | `web\index.html` `app.js` `style.css` |
 | 管理员前端 | `admin-ui\index.html` `app.js` `style.css` |
 | agent 端 | `agent\run.mjs` `tools.mjs` `guards.mjs` |
@@ -417,6 +435,4 @@ node guards.test.mjs
 
 它**不**替第三方工具授权：平台调用的是
 [dy12021/protforge](https://github.com/dy12021/protforge) 里的技能脚本，
-那些脚本包装的第三方工具各自遵循其原始许可（ESMFold2 / ESMC 为 MIT、
-OpenDDE 为 Apache-2.0 等），逐项清单见该仓的「许可与出处」一节与
-`skills/protforge-sandwich-antibody/references/license-registry.md`。
+请单独核对每个工具、数据集和模型权重对应版本的许可。平台的 MIT 许可只适用于本项目代码。

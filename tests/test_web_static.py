@@ -29,6 +29,7 @@ WEB = REPO / "web"
 # 单文件的旧别名，保留给可能从外部引用它们的用例；**下面的检查一律走
 # _html()/_js()**，不然新文件（workflow.html/js）会整片落在检查范围外。
 HTML = WEB / "index.html"
+THEME = REPO / "web" / "terminal.css"
 CSS = WEB / "style.css"
 JS = WEB / "app.js"
 # 工作流页是**新文件**，而这套检查原本只扫三个写死的文件——不把新文件加进
@@ -36,8 +37,8 @@ JS = WEB / "app.js"
 # 而工作流页必然要写「计算任务/计算进程」这类文案，正是最容易顺手写出
 # 禁用词的地方（规格 8.4）。
 _HTML_FILES = ["index.html", "workflow.html"]
-_CSS_FILES = ["style.css"]
-_JS_FILES = ["app.js", "workflow.js"]
+_CSS_FILES = ["style.css", "terminal.css"]
+_JS_FILES = ["app.js", "workflow.js", "access.js", "terminal.js", "briefing.js"]
 
 # 界面禁用词。**"AI" 必须大小写敏感**：app.js 里全是 detail / chain / main 这类
 # 小写词，用小写去查会误报一片。真正的风险是文案里混进大写的 AI。
@@ -68,7 +69,7 @@ def _files() -> dict[str, str]:
 
 
 def test_no_external_resource_links():
-    """只准引用同源的 style.css / app.js，外加 data: 空 favicon。
+    """只准引用白名单内的同源资源与空 favicon。
 
     CSP 头是 `default-src 'self'`，任何一个 http(s) 外链都会被浏览器当场拦掉，
     而且拦掉的表现是"图标不显示"这种静默降级，不报错。
@@ -85,12 +86,12 @@ def test_no_external_resource_links():
             # 约束。index.html 是工作流页「回到看板」的入口，与 Step 6 的
             # 页面骨架一致。
             assert r in ("style.css", "app.js", "workflow.js", "workflow.html",
-                         "index.html", "data:,"), f"{name} 意外的引用：{r}"
+                         "index.html", "data:,", "terminal.css", "terminal.js", "access.js", "briefing.js"), f"{name} 意外的引用：{r}"
 
 
 def test_no_css_import_or_webfont():
     """CSS 里不许 @import 拉远端样式或字体。"""
-    css = _read(CSS)
+    css = _read(CSS) + _read(THEME)
     assert "@import" not in css
     for host in ("fonts.googleapis", "fonts.gstatic", "cdn.", "unpkg", "jsdelivr"):
         assert host not in css, f"CSS 里出现了外链来源：{host}"
@@ -224,22 +225,22 @@ def test_platform_wording_present():
 
 
 def test_paper_tokens_present():
-    """亮色纸面冷调（不是暖米色）+ 主文字，四件套齐全。"""
-    css = _read(CSS).upper()
-    for v in ("#EDF0F4", "#F6F8FA", "#FFFFFF", "#DBE1E9", "#15181D", "#69717E"):
+    """两端共用浅色纸面与文字色。"""
+    css = _read(THEME).upper()
+    for v in ("#EDECE7", "#F6F5F1", "#FFFFFF", "#CCCBC4", "#1C1D1B", "#60615B", "#FF680B"):
         assert v in css, f"缺设计令牌 {v}"
 
 
 def test_all_five_status_colors_present():
     """四站主链 + 失败，五个色值一个都不能少（少一个就有一站和别站分不出来）。"""
-    css = _read(CSS).upper()
-    for v in ("#8A93A2", "#D4860B", "#7B4DD6", "#1B9A67", "#D33F35"):
+    css = _read(THEME).upper()
+    for v in ("#75766F", "#B74C00", "#456E85", "#167252", "#B32E23"):
         assert v in css, f"缺状态色 {v}"
 
 
 def test_status_colors_bound_to_css_variables():
     """五个色值必须挂在 :root 的变量上，JS 只引变量不写死色值。"""
-    css = _read(CSS)
+    css = _read(THEME)
     for v in ("--st-queued", "--st-running", "--st-packaging", "--st-done", "--st-failed"):
         assert v in css, f"缺变量 {v}"
     js = _js("app.js")
@@ -414,8 +415,11 @@ def test_every_dom_id_the_script_touches_exists_in_the_html(
     而页面看着是活的（HTML 渲染得好好的），其实一个按钮都没绑事件，
     排查时最容易误判成"后端没返回数据"。
     """
-    js, html = _js(js_name), _html(html_name)
-    used = set(re.findall(r'getElementById\("([^"]+)"\)', js))
+    html = _html(html_name)
+    sources = re.findall(r'<script src="([^"]+)"', html)
+    assert js_name in sources
+    js = "\n".join(_js(name) for name in sources)
+    used = set(re.findall(r'(?:getElementById|byId)\("([^"]+)"\)', js))
     used |= set(re.findall(r'\$\(\s*["\']#([\w-]+)["\']\s*\)', js))
     have = set(re.findall(r'id="([^"]+)"', html))
     made = set(re.findall(r'\.id\s*=\s*"([^"]+)"', js))   # JS 自己建出来的（如抽屉提示条）
@@ -797,7 +801,7 @@ def test_skipped_rows_get_a_colour_of_their_own_not_the_queued_one():
     used = re.search(r"background:\s*var\((--[a-z0-9-]+)\)", m.group(1))
     assert used, "跳过的色点没有引既有色板里的变量（不许写死色值，也不许另起一套）"
 
-    root = _root_vars(css)
+    root = _root_vars(_read(THEME))
     name = used.group(1)
     assert name == "--fg-dim", (
         f"跳过的色点绑到了 {name}，应该是 --fg-dim（中性灰，和 .chip-none 同一档）："

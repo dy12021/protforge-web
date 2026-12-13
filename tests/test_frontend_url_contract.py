@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parent.parent
 #: 用户前端的**全部**源文件。工作流页是新文件（规格 8.4）：不把它列进来，
 #: 它请求的每一条 URL 都不会进契约检查，而扫描器漏扫**不报错**，
 #: 只会安静地放过——那正是这块围栏当初要拦的形状。
-USER_JS = [REPO / "web" / "app.js", REPO / "web" / "workflow.js"]
+USER_JS = [REPO / "web" / name for name in ("app.js", "workflow.js", "briefing.js")]
 ADMIN_JS = REPO / "admin-ui" / "app.js"
 
 

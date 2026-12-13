@@ -8,17 +8,18 @@
      审计表要对着命令原文逐行核，拆成卡片之后行与行之间的关系就断了。
      不设 user-scalable=no。 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>自动化计算平台 · 值班台</title>
+<title>ProtForge · 自动化计算平台 · 值班台</title>
 <!-- 图标由服务端 /favicon.ico 给（204）。原来这里写 data: 空图标，
      * 但这个面板的 CSP 是 default-src 'self'（令牌在 localStorage，不能放宽），
      * data: 会被 img-src 回退规则拦掉，控制台每次都报一条 CSP 错。 -->
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="terminal.css">
 </head>
-<body>
+<body class="admin-console">
   <!-- 顶栏：身份 + 视图切换。值班台的四个区域用页签而不是折叠——
        它是"随时要看"的东西，折叠起来等于藏起来。 -->
-  <header class="toolbar">
-    <h1>自动化计算平台 · 值班台</h1>
+  <header class="toolbar masthead">
+    <h1 class="wordmark"><i class="pf-mark" aria-hidden="true"></i>PROTFORGE<span>值班台</span></h1>
     <span class="who" id="who"></span>
     <span class="toolbar-gap"></span>
     <span class="clock" id="clock"></span>
@@ -28,7 +29,7 @@
   </header>
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="值班台区域">
-    <button class="tab is-on" data-tab="live" id="tab-live" role="tab" aria-controls="pane-live" aria-selected="true" tabindex="0" type="button">在跑的</button>
+    <button class="tab is-on" data-tab="live" id="tab-live" role="tab" aria-controls="pane-live" aria-selected="true" tabindex="0" type="button">运行中</button>
     <button class="tab" data-tab="pending" id="tab-pending" role="tab" aria-controls="pane-pending" aria-selected="false" tabindex="-1" type="button">
       待确认产物<span class="badge" id="badge-pending" hidden>0</span>
     </button>
@@ -111,11 +112,11 @@
          固定一排实时卡片，每张：当前步骤 + 中止 + 干预框。 -->
     <section class="pane" id="pane-live" data-pane="live" role="tabpanel" aria-labelledby="tab-live" tabindex="0">
       <div class="pane-head">
-        <h2 class="pane-h">在跑的计算任务</h2>
+        <h2 class="pane-h">进行中的计算任务</h2>
         <span class="pane-sub" id="live-sub"></span>
       </div>
       <div class="live-list" id="live-list"></div>
-      <p class="empty" id="live-empty">此刻没有在跑的计算任务。</p>
+      <p class="empty" id="live-empty">此刻没有进行中的计算任务。</p>
     </section>
 
     <!-- ==================== 4 · 时间窗产物确认区 =========================
@@ -144,7 +145,7 @@
       <div class="filters">
         <input id="q" type="search" placeholder="搜索标题、需求或当前步骤" autocomplete="off" aria-label="搜索">
         <select id="status-filter" aria-label="状态筛选"><option value="">全部状态</option></select>
-        <label class="toggle"><input id="only-active" type="checkbox"> 只看在跑的</label>
+        <label class="toggle"><input id="only-active" type="checkbox"> 只看进行中</label>
       </div>
       <!-- 表格横向滚动容器：窄屏时表在自己这一格里横着滚，页面不横着滚。 -->
       <div class="grid-wrap">
@@ -264,17 +265,55 @@
 
   <!-- 登录。面板也走 Bearer（不放 Cookie），令牌在 localStorage。 -->
   <dialog class="login" id="login" aria-labelledby="login-title">
-    <form class="login-inner" id="login-form" method="dialog">
-      <h2 class="login-title" id="login-title">自动化计算平台 · 值班台</h2>
-      <p class="login-lead">只对本机开放，需要管理员账号。</p>
-      <label class="field"><span>账号</span><input id="l-user" required autocomplete="username"></label>
-      <label class="field"><span>密码</span><input id="l-pass" required type="password" autocomplete="current-password"></label>
-      <button class="password-toggle" id="password-toggle" type="button" aria-controls="l-pass" aria-pressed="false">显示密码</button>
-      <p class="login-error" id="login-error" role="alert" hidden></p>
-      <div class="composer-actions">
-        <button class="primary" type="submit" id="login-btn">登录</button>
+    <div class="access-shell">
+      <header class="access-head">
+        <div class="access-brand"><i class="pf-mark" aria-hidden="true"></i>
+          <div>PROTFORGE<small>自动化计算平台</small></div>
+        </div>
+        <div class="access-time" aria-hidden="true">
+          <span id="local-hm"></span><sup id="local-sec"></sup><small id="local-date"></small>
+        </div>
+      </header>
+      <div class="access-stage">
+        <div class="specimen" aria-hidden="true">
+          <div class="specimen-dial"></div>
+          <canvas id="sculpture"></canvas>
+          <div class="pointer pointer-top"><b>PF / 03</b> KNOT SERIES</div>
+          <div class="pointer pointer-base"><b>FIG. 01</b> TRIPLE LOOP</div>
+        </div>
+        <form class="login-inner" id="login-form" method="dialog">
+          <div class="id-strip" aria-hidden="true"><span>ACCESS CONTROL</span><i></i> PF–02</div>
+          <div class="access-id">
+            <div class="access-symbol" aria-hidden="true"><i class="pf-mark"></i></div>
+            <div><span class="access-label">ADMIN ACCESS</span>
+              <h2 class="login-title" id="login-title">管理员登录</h2>
+            </div>
+          </div>
+          <p class="login-lead">值班台仅限本机管理员访问。</p>
+          <label class="field">
+            <span>账号</span>
+            <input id="l-user" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="输入账号">
+          </label>
+          <div class="password-field">
+            <label class="field">
+              <span>密码</span>
+              <input id="l-pass" required type="password" autocomplete="current-password" placeholder="输入密码">
+            </label>
+            <button class="password-toggle" id="password-toggle" type="button" aria-controls="l-pass" aria-pressed="false">显示密码</button>
+          </div>
+          <p class="login-error" id="login-error" role="alert" hidden></p>
+          <div class="composer-actions">
+            <button class="primary" type="submit" id="login-btn">登录</button>
+          </div>
+          <div class="card-stock" aria-hidden="true"><span>PROTFORGE &nbsp; / &nbsp; ADMIN</span><i></i></div>
+        </form>
       </div>
-    </form>
+      <footer class="access-foot">
+        <span><i></i> 值班台 &nbsp; / &nbsp; ADMIN TERMINAL</span>
+        <button id="motion-toggle" type="button" aria-pressed="false">暂停动效</button>
+        <span class="access-version">V.0.2.0</span>
+      </footer>
+    </div>
   </dialog>
 
   <!-- 两步确认。中止 / 改状态 / 重跑 / 停用用户 / 排除产物都走这一张表。
@@ -284,6 +323,8 @@
        <dialog> 是复用节点，所以收尾必须幂等并解绑监听。 -->
   <dialog class="confirm" id="confirm" aria-label="确认操作"></dialog>
 
+  <script src="access.js"></script>
+  <script src="terminal.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

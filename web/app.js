@@ -6,7 +6,7 @@
  * 三条硬口径：
  *   1. 界面口径统一「自动化计算平台」「计算任务」，测试 test_web_static.py
  *      会把违规字眼连注释一起扫出来。
- *   2. 零外链零构建：只用同源 style.css / app.js，字体全是系统自带。
+ *   2. 零外链零构建：只用同源样式与脚本，字体全是系统自带。
  *   3. 鉴权走 Authorization: Bearer（不放 Cookie），所以实时流不能用
  *      EventSource（它发不了自定义头），必须 fetch + ReadableStream 自己读。
  *
@@ -251,10 +251,10 @@ function checkSession(session) {
   }
 }
 
-async function api(method, path, body) {
+async function api(method, path, body, signal) {
   const session = requestSession();
   try {
-    const opt = { method, headers: authHeaders() };
+    const opt = { method, headers: authHeaders(), signal };
     if (body !== undefined && body !== null) {
       opt.headers["Content-Type"] = "application/json";
       opt.body = JSON.stringify(body);
@@ -898,6 +898,7 @@ function renderFilterNote() {
   note.textContent = parts.length ? parts.join(" · ") : "";
   document.getElementById("filter-reset").disabled = !(state.filter.q || state.filter.status || state.filter.activeOnly || view !== "all");
   renderWorkspaceEmpty();
+  briefing?.update();
 }
 
 const workspaceUI = { tasksReady: false, tasksError: false, workflowsReady: false, workflowError: false, refreshing: false };
@@ -3361,19 +3362,16 @@ document.getElementById("c-wf-upload").onclick = uploadWorkflowFile;
 
 // ---------------------------------------------------------------- 登录
 
-function showLogin(msg) {
-  const dlg = document.getElementById("login");
-  const err = document.getElementById("login-error");
-  err.textContent = msg || "";
-  err.hidden = !msg;
-  if (!dlg.open) dlg.showModal();
-  document.getElementById("l-user").focus();
-}
+const access = window.bindAccess({
+  login: credentials => api("POST", "/api/auth/login", credentials),
+  setToken, boot,
+});
 
 function signedOut(msg) {
   setToken("");
   refreshTimers.forEach(timer => clearTimeout(timer));
   refreshTimers.clear();
+  briefing?.reset();
   state.me = null;                 // 身份没了：兜底轮询与重试都以它为闸，不清就一直空转
   state.streams.forEach((ctl, id) => stopStream(id));
   state.streams.clear();
@@ -3384,6 +3382,13 @@ function signedOut(msg) {
   state.cols.forEach(c => { c.list.textContent = ""; c.count.textContent = "0"; });
   state.workflows = [];
   state.wfById.clear();
+  state.wfOpen.clear();
+  state.wfDetail.clear();
+  state.wfStatus.clear();
+  state.events.clear();
+  state.reached.clear();
+  state.taskArts.clear();
+  state.taskReview.clear();
   state.wfCards.forEach(n => n.remove());
   state.wfCards.clear();
   closeDrawer();
@@ -3397,37 +3402,10 @@ function signedOut(msg) {
   workspaceUI.tasksReady = false;
   workspaceUI.workflowsReady = false;
   document.getElementById("workspace-empty").hidden = true;
+  resetFilters();
   showSyncState("登录后查看任务");
-  showLogin(msg === "请登录" || msg === "已退出" ? "" : (msg || ""));
+  access.show(msg);
 }
-
-document.getElementById("login-form").addEventListener("submit", async e => {
-  // <form method="dialog"> 默认会直接关掉；先 preventDefault，自己走异步提交，
-  // 失败时对话框要留着让人改，成功才关。
-  e.preventDefault();
-  const btn = document.getElementById("login-btn");
-  const err = document.getElementById("login-error");
-  btn.disabled = true;
-  btn.textContent = "登录中…";
-  err.hidden = true;
-  try {
-    const got = await api("POST", "/api/auth/login", {
-      username: document.getElementById("l-user").value.trim(),
-      password: document.getElementById("l-pass").value,
-    });
-    setToken(got.token || "");
-    document.getElementById("l-pass").value = "";
-    document.getElementById("login").close();
-    await boot();
-  } catch (ex) {
-    if (ex && ex.name === "AbortError") return;
-    err.textContent = ex.message || "登录失败";
-    err.hidden = false;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "登录";
-  }
-});
 
 // ---------------------------------------------------------------- 工具条
 
@@ -3466,14 +3444,6 @@ document.getElementById("empty-reset").onclick = resetFilters;
 document.getElementById("empty-create").onclick = () => openComposer();
 document.getElementById("market-close").onclick = () => document.getElementById("market").close();
 document.getElementById("mt-retry").onclick = openMarket;
-document.getElementById("password-toggle").onclick = () => {
-  const password = document.getElementById("l-pass");
-  const visible = password.type !== "text";
-  password.type = visible ? "text" : "password";
-  const button = document.getElementById("password-toggle");
-  button.textContent = visible ? "隐藏密码" : "显示密码";
-  button.setAttribute("aria-pressed", String(visible));
-};
 document.getElementById("mt-cancel").onclick = () => document.getElementById("market").close();
 document.getElementById("mt-d-back").onclick = () => {
   document.getElementById("mt-detail").hidden = true;
@@ -3547,6 +3517,7 @@ async function boot() {
   renderStatusFilter();
   try {
     state.me = await api("GET", "/api/me");
+    briefing?.connect();
     const who = state.me || {};
     document.getElementById("who").textContent =
       (who.username || "") + (who.role === "admin" ? "（管理员）" : "");
@@ -3566,4 +3537,15 @@ async function boot() {
   applyView();
 }
 
+const briefing = window.createBriefing?.({
+  api, signedOut,
+  snapshot() {
+    if (!state.me || !workspaceUI.tasksReady || !workspaceUI.workflowsReady ||
+        workspaceUI.tasksError || workspaceUI.workflowError) return null;
+    return {
+      tasks: state.filter.view === "workflow" ? [] : filtered(),
+      workflows: state.filter.view === "task" ? 0 : filteredWorkflows().length,
+    };
+  },
+});
 boot();

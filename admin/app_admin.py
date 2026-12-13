@@ -56,7 +56,7 @@ import skills_index               # noqa: E402
 import reflection                 # noqa: E402
 import status_api                 # noqa: E402
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 # **只绑回环地址，写死在代码里不给开关。** 面板能中止别人的任务、能导出审计
 # 日志、能建用户——任何一个把它绑到 0.0.0.0 的改动都是安全事故，所以连
@@ -1182,6 +1182,10 @@ _STATIC_FILES = {
     "index.html": ("index.html", "text/html; charset=utf-8"),
     "style.css": ("style.css", "text/css; charset=utf-8"),
     "app.js": ("app.js", "text/javascript; charset=utf-8"),
+    # 两个服务只共享登录场景与设计变量。文件名是固定映射，不拼接请求路径。
+    "access.js": ("../web/access.js", "text/javascript; charset=utf-8"),
+    "terminal.css": ("../web/terminal.css", "text/css; charset=utf-8"),
+    "terminal.js": ("../web/terminal.js", "text/javascript; charset=utf-8"),
 }
 
 # `default-src 'self'` 是这个面板唯一重要的一条头：令牌在 localStorage 里，
@@ -1199,9 +1203,9 @@ def _mount_ui(app: FastAPI) -> None:
         """
         return Response(status_code=204)
 
-    """把 admin-ui 三件套挂到根路径。
+    """把值班台的静态文件挂到根路径。
 
-    手工读文件而不是挂 StaticFiles：面板只有三个文件，且**必须**在同一份
+    手工读文件而不是挂 StaticFiles：资源采用白名单，且**必须**在同一份
     代码里显式声明响应头（CSP、nosniff），挂静态中间件会把头交出去。
     """
 

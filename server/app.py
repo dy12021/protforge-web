@@ -56,15 +56,17 @@ import sse
 import llm
 import store
 import tool_runner
+import web_model_api
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 log = logging.getLogger("protforge.web")
 
 # 用户面板前端。挂在仓库里而不是数据盘：它是程序的一部分，不该跟着数据一起被清。
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 USER_UI_FILES = frozenset({"index.html", "app.js", "style.css",
-                           "workflow.html", "workflow.js"})
+                           "workflow.html", "workflow.js", "briefing.js",
+                           "terminal.js", "terminal.css", "access.js"})
 
 PUBLIC_PORT = 8473
 INTERNAL_PORT = 8475
@@ -1121,6 +1123,7 @@ def create_public_app() -> FastAPI:
     db.init_db()
     app = FastAPI(title="蛋白计算平台", version=VERSION)
     _install_common(app)
+    app.include_router(web_model_api.router)
     mount_workflow_sharing(app, prefix="/api", guard=auth.current_user)
     mount_user_search(app, prefix="/api", guard=auth.current_user)
 
@@ -1978,7 +1981,7 @@ def create_public_app() -> FastAPI:
         sse.notify()
         return {"ok": True}
 
-    # 用户面板前端挂在**最后**，且只放行这三个文件。
+    # 用户面板前端挂在**最后**，且只放行 USER_UI_FILES 中的文件。
     #
     # **不要**改成 app.mount("/", StaticFiles(...))：那会把整棵树接管，POST /api/...
     # 从 404 变成 405、detail 也不再是中文，而"用户侧没有 /advance"这条设计就被

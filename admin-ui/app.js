@@ -1566,14 +1566,10 @@ function showTab(name) {
 
 // ---------------------------------------------------------------- 登录
 
-function showLogin(msg) {
-  const dlg = document.getElementById("login");
-  const err = document.getElementById("login-error");
-  err.textContent = msg || "";
-  err.hidden = !msg;
-  if (!dlg.open) dlg.showModal();
-  document.getElementById("l-user").focus();
-}
+const access = window.bindAccess({
+  login: credentials => api("POST", "/login", credentials),
+  setToken, boot,
+});
 
 function signedOut(msg) {
   setToken("");
@@ -1583,48 +1579,23 @@ function signedOut(msg) {
   state.streams.forEach((ctl, id) => stopStream(id));
   state.streams.clear();
   if (state.clockTimer) { clearInterval(state.clockTimer); state.clockTimer = null; }
-  if (state.reflTimer) { clearTimeout(state.reflTimer); state.reflTimer = null; }
   state.tasks = [];
   state.byId.clear();
   state.cards.forEach(n => n.remove());
   state.cards.clear();
   state.pending.clear();
   state.users = [];
-  state.reflCounts = {};
-  state.reflDetail = null;
-  state.reflOpenId = null;
+  state.workflows = [];
+  state.wfLoaded = false;
+  state.audit = [];
+  state.auditAll = [];
+  state.reached.clear();
+  state.counts = {};
+  showTab("live");
   document.getElementById("who").textContent = "";
   document.getElementById("sync-state").textContent = "登录后查看任务";
-  showLogin(msg === "请登录" || msg === "已退出" ? "" : (msg || ""));
+  access.show(msg);
 }
-
-document.getElementById("login-form").addEventListener("submit", async e => {
-  // <form method="dialog"> 默认会直接关掉；先 preventDefault，自己走异步提交，
-  // 失败时对话框要留着让人改，成功才关。
-  e.preventDefault();
-  const btn = document.getElementById("login-btn");
-  const err = document.getElementById("login-error");
-  btn.disabled = true;
-  btn.textContent = "登录中…";
-  err.hidden = true;
-  try {
-    const got = await api("POST", "/login", {
-      username: document.getElementById("l-user").value.trim(),
-      password: document.getElementById("l-pass").value,
-    });
-    setToken(got.token || "");
-    document.getElementById("l-pass").value = "";
-    document.getElementById("login").close();
-    await boot();
-  } catch (ex) {
-    if (ex && ex.name === "AbortError") return;
-    err.textContent = ex.message || "登录失败";
-    err.hidden = false;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "登录";
-  }
-});
 
 // ---------------------------------------------------------------- 控件
 
@@ -1686,14 +1657,6 @@ async function refreshCurrentView() {
   }
 }
 document.getElementById("refresh-btn").onclick = refreshCurrentView;
-document.getElementById("password-toggle").onclick = () => {
-  const password = document.getElementById("l-pass");
-  const visible = password.type !== "text";
-  password.type = visible ? "text" : "password";
-  const button = document.getElementById("password-toggle");
-  button.textContent = visible ? "隐藏密码" : "显示密码";
-  button.setAttribute("aria-pressed", String(visible));
-};
 document.getElementById("tabs").addEventListener("keydown", e => {
   const tabs = Array.from(document.querySelectorAll("#tabs .tab"));
   const index = tabs.indexOf(e.target);
@@ -2040,13 +2003,13 @@ async function setThresholds() {
 }
 
 async function boot() {
-  // 状态面板：先画它，别让它拖住别的。取不到也不该让面板整个空着。
-  loadStatus().catch(() => {});
-  loadReviewDefault().catch(() => {});
-  loadReviewTimeout().catch(() => {});
-  loadThresholds().catch(() => {});
   try {
     state.me = await api("GET", "/me");
+    // 身份确认后并行加载，不在登录页请求管理员数据。
+    loadStatus().catch(() => {});
+    loadReviewDefault().catch(() => {});
+    loadReviewTimeout().catch(() => {});
+    loadThresholds().catch(() => {});
     document.getElementById("who").textContent =
       (state.me.username || "") + "（管理员）";
     await load();

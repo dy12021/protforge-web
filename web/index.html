@@ -8,48 +8,32 @@
      <760px 手机单列纵向堆叠，每站的列头变成粘顶色带。
      **不设 user-scalable=no**——禁掉用户缩放，等于把低视力用户唯一的放大手段关掉。 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>自动化计算平台</title>
+<title>ProtForge · 自动化计算平台</title>
 <!-- 空 data URI 当 favicon：省掉一次必然 404 的 /favicon.ico 请求 -->
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="terminal.css">
 </head>
 <body class="user-console">
-  <header class="toolbar">
-    <h1>自动化计算平台</h1>
+  <header class="toolbar masthead">
+    <h1 class="wordmark"><i class="pf-mark" aria-hidden="true"></i>PROTFORGE<span>自动化计算平台</span></h1>
     <span class="toolbar-gap"></span>
     <span id="who" class="who"></span>
     <button id="market-btn" class="secondary" type="button">工具市场</button>
-    <button id="new-btn" class="primary" type="button">＋ 提交计算任务</button>
+    <button id="new-btn" class="primary" type="button">提交计算任务</button>
     <button id="logout-btn" class="secondary" type="button">退出</button>
   </header>
 
   <section class="workspace-head" aria-label="工作区">
-    <div>
+    <div class="workspace-title">
+      <p class="section-code">01 &nbsp; / &nbsp; WORKSPACE</p>
       <h2>计算工作台</h2>
-      <p>提交计算、跟踪进度，在一个地方管理结果。</p>
     </div>
     <div class="sync-controls">
       <div class="sync-copy"><span id="sync-state" role="status">正在连接…</span><time id="last-sync"></time></div>
       <button id="refresh-btn" class="secondary" type="button">刷新</button>
     </div>
   </section>
-
-  <!-- 筛选条：视图范围（全部 / 普通任务 / 工作流）+ 状态 + 关键字。
-       工作流不再是另一个页面，所以「看哪一类」是**看板内的一个开关**，
-       而不是一次跳转。 -->
-  <div class="filters" id="filters">
-    <div class="seg" id="view-switch" role="group" aria-label="视图范围">
-      <button class="seg-btn is-on" data-view="all" type="button">全部</button>
-      <button class="seg-btn" data-view="task" type="button">普通任务</button>
-      <button class="seg-btn" data-view="workflow" type="button">工作流</button>
-    </div>
-    <input id="q" type="search" placeholder="搜索标题、需求、当前步骤或表格名" autocomplete="off" aria-label="搜索">
-    <select id="status-filter" aria-label="状态筛选"><option value="">全部状态</option></select>
-    <label class="toggle"><input id="only-active" type="checkbox"> 只看在跑的</label>
-    <button id="filter-reset" class="secondary" type="button" disabled>重置筛选</button>
-    <span class="toolbar-gap"></span>
-    <span id="filter-note" class="who" role="status"></span>
-  </div>
 
   <!-- 状态面板：平台整体的量。**默认只读**——它是给人看现状的，不是给人填的。
        指标是动态画的（#sp-metrics / #sp-system），所以正文里没有一堆空壳容器。 -->
@@ -67,12 +51,48 @@
     </details>
   </section>
 
+  <section class="briefing" aria-label="看板摘要">
+    <div class="brief-strip">
+      <span class="brief-emblem" aria-hidden="true">✳</span>
+      <strong>看板摘要</strong>
+      <span id="model-name">Codex</span>
+      <span class="toolbar-gap"></span>
+      <button class="brief-button" id="brief-open" type="button" aria-expanded="false" aria-controls="brief-body">查看摘要</button>
+    </div>
+    <div id="brief-body" hidden>
+      <p id="brief-counts"></p>
+      <p id="brief-output" role="status"></p>
+      <div class="brief-actions">
+        <small id="brief-note">仅向 Codex 发送当前视图的汇总数字。</small>
+        <select id="brief-model" aria-label="摘要模型" hidden></select>
+        <button type="button" class="primary" id="brief-run" aria-describedby="brief-note">生成摘要</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 筛选条：视图范围（全部 / 普通任务 / 工作流）+ 状态 + 关键字。
+       工作流不再是另一个页面，所以「看哪一类」是**看板内的一个开关**，
+       而不是一次跳转。 -->
+  <div class="filters" id="filters">
+    <div class="seg" id="view-switch" role="group" aria-label="视图范围">
+      <button class="seg-btn is-on" data-view="all" type="button">全部</button>
+      <button class="seg-btn" data-view="task" type="button">普通任务</button>
+      <button class="seg-btn" data-view="workflow" type="button">工作流</button>
+    </div>
+    <input id="q" type="search" placeholder="搜索标题、需求、步骤或表格名" autocomplete="off" aria-label="搜索">
+    <select id="status-filter" aria-label="状态筛选"><option value="">全部状态</option></select>
+    <label class="toggle"><input id="only-active" type="checkbox"> 只看进行中</label>
+    <button id="filter-reset" class="secondary" type="button" disabled>重置筛选</button>
+    <span class="toolbar-gap"></span>
+    <span id="filter-note" class="who" role="status"></span>
+  </div>
+
   <!-- 只读提示条：服务没起来 / 登录过期这类全局问题落在这里，
        不能塞进抽屉或某个卡片里——抽屉关着的时候用户看不见。 -->
   <div id="board-msg" class="board-msg" role="status" hidden></div>
 
   <section class="empty-state" id="workspace-empty" hidden aria-labelledby="empty-title">
-    <span class="empty-symbol" aria-hidden="true">＋</span>
+    <div class="empty-symbol" aria-hidden="true"><i></i></div>
     <h2 id="empty-title">从第一个计算任务开始</h2>
     <p id="empty-copy">写下计算目标，或上传表格逐行处理，进度和结果都会出现在这里。</p>
     <div class="empty-actions">
@@ -152,7 +172,7 @@
 
       <p id="c-error" class="login-error" role="alert" hidden></p>
       <div class="composer-actions">
-        <button class="secondary" type="button" id="c-cancel">算了</button>
+        <button class="secondary" type="button" id="c-cancel">取消</button>
         <button class="primary" type="submit" id="c-save">提交</button>
       </div>
     </form>
@@ -220,7 +240,7 @@
         <textarea id="mt-batch-list" class="market-textarea" rows="3"
                   placeholder="每行一个输入（例如每个 pdb 路径）" hidden></textarea>
         <div class="composer-actions">
-          <button class="secondary" type="button" id="mt-cancel">算了</button>
+          <button class="secondary" type="button" id="mt-cancel">取消</button>
           <button class="primary" type="button" id="mt-run">运行</button>
         </div>
       </div>
@@ -251,7 +271,7 @@
                   placeholder="例如：换个对接种子再跑；把 RMSD 的判定标准写清楚再交。"></textarea>
       </label>
       <div class="composer-actions">
-        <button class="secondary" type="button" id="rv-cancel">算了</button>
+        <button class="secondary" type="button" id="rv-cancel">取消</button>
         <button class="primary" type="button" id="rv-ok">续跑</button>
       </div>
     </div>
@@ -260,23 +280,55 @@
   <!-- 登录。token 存 localStorage 并走 Authorization 头（不放 Cookie，
        浏览器不会自动附加自定义头，天然免 CSRF）。 -->
   <dialog class="login" id="login" aria-labelledby="login-title">
-    <form class="login-inner" id="login-form" method="dialog">
-      <h2 class="login-title" id="login-title">自动化计算平台</h2>
-      <p class="login-lead">用公司发的账号登录。</p>
-      <label class="field">
-        <span>账号</span>
-        <input id="l-user" required autocomplete="username">
-      </label>
-      <label class="field">
-        <span>密码</span>
-        <input id="l-pass" required type="password" autocomplete="current-password">
-      </label>
-      <button class="password-toggle" id="password-toggle" type="button" aria-controls="l-pass" aria-pressed="false">显示密码</button>
-      <p class="login-error" id="login-error" role="alert" hidden></p>
-      <div class="composer-actions">
-        <button class="primary" type="submit" id="login-btn">登录</button>
+    <div class="access-shell">
+      <header class="access-head">
+        <div class="access-brand"><i class="pf-mark" aria-hidden="true"></i>
+          <div>PROTFORGE<small>自动化计算平台</small></div>
+        </div>
+        <div class="access-time" aria-hidden="true">
+          <span id="local-hm"></span><sup id="local-sec"></sup><small id="local-date"></small>
+        </div>
+      </header>
+      <div class="access-stage">
+        <div class="specimen" aria-hidden="true">
+          <div class="specimen-dial"></div>
+          <canvas id="sculpture"></canvas>
+          <div class="pointer pointer-top"><b>PF / 03</b> KNOT SERIES</div>
+          <div class="pointer pointer-base"><b>FIG. 01</b> TRIPLE LOOP</div>
+        </div>
+        <form class="login-inner" id="login-form" method="dialog">
+          <div class="id-strip" aria-hidden="true"><span>ACCESS CONTROL</span><i></i> PF–01</div>
+          <div class="access-id">
+            <div class="access-symbol" aria-hidden="true"><i class="pf-mark"></i></div>
+            <div><span class="access-label">USER ACCESS</span>
+              <h2 class="login-title" id="login-title">账号登录</h2>
+            </div>
+          </div>
+          <p class="login-lead">使用管理员分配的账号进入工作台。</p>
+          <label class="field">
+            <span>账号</span>
+            <input id="l-user" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="输入账号">
+          </label>
+          <div class="password-field">
+            <label class="field">
+              <span>密码</span>
+              <input id="l-pass" required type="password" autocomplete="current-password" placeholder="输入密码">
+            </label>
+            <button class="password-toggle" id="password-toggle" type="button" aria-controls="l-pass" aria-pressed="false">显示密码</button>
+          </div>
+          <p class="login-error" id="login-error" role="alert" hidden></p>
+          <div class="composer-actions">
+            <button class="primary" type="submit" id="login-btn">登录</button>
+          </div>
+          <div class="card-stock" aria-hidden="true"><span>PROTFORGE &nbsp; / &nbsp; USER</span><i></i></div>
+        </form>
       </div>
-    </form>
+      <footer class="access-foot">
+        <span><i></i> 自动化计算平台 &nbsp; / &nbsp; USER TERMINAL</span>
+        <button id="motion-toggle" type="button" aria-pressed="false">暂停动效</button>
+        <span class="access-version">V.0.2.0</span>
+      </footer>
+    </div>
   </dialog>
 
   <!-- 两步确认。中止计算任务、以及删除计算任务都走这张表。
@@ -287,7 +339,7 @@
       <p class="confirm-lead" id="confirm-lead"></p>
       <ul class="confirm-list" id="confirm-list"></ul>
       <div class="confirm-actions">
-        <button class="secondary" type="button" id="confirm-cancel">算了</button>
+        <button class="secondary" type="button" id="confirm-cancel">取消</button>
         <button class="danger" type="button" id="confirm-ok">确认</button>
       </div>
     </div>
@@ -307,6 +359,9 @@
     </div>
   </aside>
 
+  <script src="access.js"></script>
+  <script src="terminal.js"></script>
+  <script src="briefing.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

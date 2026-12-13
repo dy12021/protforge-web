@@ -321,6 +321,9 @@ function stubFetch(calls, ctl = {}) {
                                     user: { username: 'stub', role: 'user' } }),
                headers: new Map() };
     }
+    if (path === '/api/web-model') {
+      return { ok: true, status: 200, json: async () => ({provider:'codex',model:'gpt-6.2-sol',available:true}) };
+    }
     const key = Object.keys(FIXTURES).find(
       (k) => path === k || path.startsWith(k + '/') || path.startsWith(k + '?'));
     const body = key ? FIXTURES[key] : {};
@@ -612,6 +615,11 @@ async function smoke(file) {
 
   const context = vm.createContext(sandbox);
   try {
+    const shared = isWeb ? ["access.js", "briefing.js"] : /app\.js$/.test(file) ? ["access.js"] : [];
+    for (const name of shared) {
+      const source = readFileSync(new URL("../web/" + name, import.meta.url), "utf8");
+      vm.runInContext(source, context, { filename: name });
+    }
     vm.runInContext(code, context, { filename: file, displayErrors: true });
     // 顶层跑完了，把微任务与 promise 里的错也收一收
     await new Promise((r) => setImmediate(r));

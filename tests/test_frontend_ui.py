@@ -38,7 +38,7 @@ def test_accessible_references_exist_and_dialogs_have_names(page):
     for dialog in semantics.dialogs:
         assert dialog.get('aria-labelledby') or dialog.get('aria-label'), dialog
 
-@pytest.mark.parametrize('path',['/','/index.html','/app.js','/style.css','/workflow.html','/workflow.js'])
+@pytest.mark.parametrize('path',['/','/index.html','/app.js','/access.js','/terminal.js','/terminal.css','/briefing.js','/style.css','/workflow.html','/workflow.js'])
 def test_public_static_resources_require_cache_revalidation(path):
     from fastapi.testclient import TestClient
     import app
